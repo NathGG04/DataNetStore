@@ -131,7 +131,7 @@
                                 <i class="fa-solid fa-file-invoice"></i> Quản lý đơn hàng (<%= request.getAttribute("totalOrders") != null ? request.getAttribute("totalOrders") : 0%>) <i class="fa-solid fa-chevron-down float-end"></i>
                             </a>
                             <div class="collapse" id="orderMenu">
-                                <a href="/BeautyComesticmaster/orders">📋 Danh sách đơn hàng</a>
+                                <a href="/DataNetStore/orders">📋 Danh sách đơn hàng</a>
                                 <a href="orders-delivered.jsp">✅ Đơn hàng đã giao</a>
                                 <a href="orders-return.jsp">↩️ Trả hàng</a>
                             </div>

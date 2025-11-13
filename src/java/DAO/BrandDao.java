@@ -7,7 +7,9 @@ import Controller.Connect;
 import Model.Brands;
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  *
@@ -20,6 +22,45 @@ public class BrandDao {
         conn = Connect.kn(); // Hàm kết nối từ lớp Connect.java
     }
 
+     public List<Brands> getBrandsByIds(List<Integer> brandIds) throws SQLException {
+        List<Brands> brands = new ArrayList<>();
+        if (brandIds == null || brandIds.isEmpty()) {
+            return brands;
+        }
+
+        Set<Integer> uniqueIds = new LinkedHashSet<>(brandIds);
+        StringBuilder placeholders = new StringBuilder();
+        for (int i = 0; i < uniqueIds.size(); i++) {
+            placeholders.append("?");
+            if (i < uniqueIds.size() - 1) {
+                placeholders.append(",");
+            }
+        }
+
+        String sql = "SELECT * FROM brands WHERE brand_id IN (" + placeholders + ")";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            int index = 1;
+            for (Integer id : uniqueIds) {
+                ps.setInt(index++, id);
+            }
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Brands brand = new Brands();
+                    brand.setBrandId(rs.getInt("brand_id"));
+                    brand.setBrandName(rs.getString("brand_name"));
+                    brand.setDescription(rs.getString("description"));
+                    brand.setLogoUrl(rs.getString("logo_url"));
+                    brand.setCountryOrigin(rs.getString("country_origin"));
+                    brand.setActive(rs.getBoolean("is_active"));
+                    brand.setCreatedAt(rs.getTimestamp("created_at"));
+                    brands.add(brand);
+                }
+            }
+        }
+
+        return brands;
+    }
     // Lấy danh sách tất cả thương hiệu
     public List<Brands> getAllBrands() {
         List<Brands> list = new ArrayList<>();

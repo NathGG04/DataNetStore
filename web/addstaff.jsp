@@ -195,7 +195,7 @@
 
                             <div class="text-center">
                                 <button type="submit" class="btn btn-primary">Thêm nhân viên</button>
-                                <a href="Admin.jsp" class="btn btn-secondary">Quay lại</a>
+                                <a href="ADMIN.jsp" class="btn btn-secondary">Quay lại</a>
                             </div>
                         </form>
                     </div>
