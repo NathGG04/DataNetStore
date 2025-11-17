@@ -34,6 +34,7 @@
     </style>
 </head>
 <body>
+     <%@ include file="header.jsp" %>
     <div class="invoice-container">
         <div class="invoice-title">HÓA ĐƠN THANH TOÁN</div>
         <% if (order != null && customer != null) { %>
@@ -80,6 +81,7 @@
             <div style="color:red;text-align:center">Không tìm thấy thông tin hóa đơn!</div>
         <% } %>
     </div>
+     <%@ include file="footer.jsp" %>
 </body>
 </html> 
  

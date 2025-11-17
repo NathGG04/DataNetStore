@@ -13,8 +13,10 @@
 <%
     String cat = request.getParameter("cat");
     List<Product> productList = null;
+    List<Product> bestSellingProducts = null;
     try {
         ProductDao dao = new ProductDao();
+        bestSellingProducts = dao.getBestSellingProducts(10);
         if (cat == null || cat.equals("all") || cat.isEmpty()) {
             productList = dao.getAllProducts();
         } else {
@@ -72,6 +74,50 @@
                      alt="Banner thiết bị lưu trữ QNAP, NAS Synology" 
                      style="width: 49%; height: auto; margin-bottom: 20px;">
             </div>
+            <div class="category-header" style="font-size: 30px" >
+    Sản phẩm bán chạy
+</div>
+<div class="content-flex">
+    <% 
+        if (bestSellingProducts != null && !bestSellingProducts.isEmpty()) {
+            for (Product p : bestSellingProducts) {
+                ProductImage img = null;
+                if (imgDao != null) {
+                    try {
+                        img = imgDao.getPrimaryImageByProductId(p.getProductId());
+                    } catch (Exception ex) {
+                        ex.printStackTrace();
+                    }
+                }
+    %>
+    <div class="cartegory-right-content-item">
+        <a href="products.jsp?id=<%=p.getProductId()%>"> 
+            <% if (img != null && img.getImageUrl() != null && !img.getImageUrl().isEmpty()) {%>
+            <img src="<%= img.getImageUrl()%>" alt="" 
+                 [cite_start]onerror="this.onerror=null;this.src='image/no-image.png';"> 
+            <% } else { %>
+            <img src="image/no-image.png" alt="">
+            <% }%>
+            <h1><%=p.getProductName()%></h1> 
+        </a>
+        <div class="products-price"> 
+            <% if (p.getDiscountPrice() != null
+                        && p.getDiscountPrice().compareTo(java.math.BigDecimal.ZERO) > 0
+                        && p.getDiscountPrice().compareTo(p.getPrice()) < 0) {%>
+            <span class="sale-price" style="font-size:15px;"><%=p.getDiscountPrice()%>₫</span>
+            <span class="old-price" style="font-size:15px;"><%=p.getPrice()%>₫</span>
+            <% } else {%>
+            <%= new java.text.DecimalFormat("#,###").format(p.getPrice())%> đ
+            <% } %>
+        </div>
+    </div>
+    <%
+            } // Kết thúc vòng lặp
+        } else { 
+    %>
+    <p>Chưa có sản phẩm bán chạy nào!</p>
+    <% } %>
+</div>
             <div class="category-header" style="font-size: 30px" >
                 Thiết bị lưu trữ
             </div>

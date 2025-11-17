@@ -105,6 +105,9 @@
                     <%= new java.text.DecimalFormat("#,###").format(product.getPrice())%> đ
                     <% }%>
                 </div>
+                <div class="product-sold" style="font-size: 14px; color: #555; margin-top: 5px;">
+                Đã bán: <b><%= product.getTotalQuantitySold() %></b>
+                     </div>
                 <div class="products-options">
                    
                   <p>Phân loại:</p>
@@ -195,7 +198,7 @@ class="product-related-tittle">
         const addToCartBtn = document.querySelector('.add-to-cart');
         const buyNowBtn = document.getElementById('buyNowBtn');
         const stockWarning = document.getElementById('stock-warning');
-
+        const contextPath="<%= request.getContextPath()%>";
         function updateButtonState() {
             const qty = parseInt(qtyInput.value);
             if (stockQuantity === 0) {
@@ -270,7 +273,7 @@ class="product-related-tittle">
                 cart.push(product);
              }
             localStorage.setItem("cart", JSON.stringify(cart));
-            fetch('/DateNetStore/shoppingcart', {
+            fetch(contextPath+'/shoppingcart', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded'
@@ -347,7 +350,7 @@ class="product-related-tittle">
             // Lưu vào localStorage chỉ sản phẩm này (mua ngay)
             localStorage.setItem("cart", JSON.stringify([product]));
             // Có thể gọi API lưu vào DB nếu muốn đồng bộ
-            fetch('/DataNetStore/shoppingcart', {
+            fetch(contextPath+'/shoppingcart', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/x-www-form-urlencoded'

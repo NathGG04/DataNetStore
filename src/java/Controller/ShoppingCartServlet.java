@@ -1,8 +1,6 @@
 package Controller;
 
 import DAO.ShoppingCartDao;
-import Controller.Connect;
-
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;

@@ -1,113 +1,125 @@
 <%-- 
-    Document   : thietbimang
+    Document   : thietbiluutru
     Created on : Nov 13, 2025, 5:19:24 AM
     Author     : nathv
 --%>
 
-<%@page import="DAO.BrandDao"%>
 <%@page import="DAO.ProductImageDao"%>
 <%@page import="DAO.ProductDao"%>
-<%@page import="java.util.HashMap"%>
 <%@page import="java.util.List"%>
-<%@page import="java.util.Map"%>
-<%@page import="Model.Brands"%>
 <%@page import="Model.ProductImage"%>
 <%@page import="Model.Product"%>
+<%@page import="DAO.BrandDao"%>
+<%@page import="Model.Brands"%>
+<%@page import="java.util.ArrayList"%>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <%
-    String cat = request.getParameter("cat");
-    String brandIdParam = request.getParameter("brandId");
-    Integer selectedBrandId = null;
-    if (brandIdParam != null && !brandIdParam.trim().isEmpty()) {
-        try {
-            selectedBrandId = Integer.valueOf(brandIdParam.trim());
-        } catch (NumberFormatException ignored) {
-            selectedBrandId = null;
+    // Định dạng giá
+    java.text.DecimalFormat priceFormat = new java.text.DecimalFormat("#,###");
+
+    // === LẤY THAM SỐ LỌC TỪ REQUEST ===
+
+    // 1. Lọc theo Thương hiệu (Brand)
+    String[] brandParams = request.getParameterValues("brand");
+    List<Integer> selectedBrandIds = new ArrayList<>();
+    if (brandParams != null) {
+        for (String brandParam : brandParams) {
+            if (brandParam != null && !brandParam.trim().isEmpty()) {
+                try {
+                    int id = Integer.parseInt(brandParam.trim());
+                    if (id > 0) {
+                        selectedBrandIds.add(id);
+                    }
+                } catch (NumberFormatException ex) {
+                    ex.printStackTrace();
+                }
+            }
         }
     }
-    List<Product> productList = null;
+
+    // 2. Lọc theo Giá (Price)
+    Double minPrice = null;
+    Double maxPrice = null;
+    String minPriceParam = request.getParameter("minPrice");
+    String maxPriceParam = request.getParameter("maxPrice");
+
+    if (minPriceParam != null && !minPriceParam.trim().isEmpty()) {
+        try {
+            double parsed = Double.parseDouble(minPriceParam.trim());
+            if (parsed >= 0) {
+                minPrice = parsed;
+            }
+        } catch (NumberFormatException ex) {
+            ex.printStackTrace();
+        }
+    }
+    if (maxPriceParam != null && !maxPriceParam.trim().isEmpty()) {
+        try {
+            double parsed = Double.parseDouble(maxPriceParam.trim());
+            if (parsed >= 0) {
+                maxPrice = parsed;
+            }
+        } catch (NumberFormatException ex) {
+            ex.printStackTrace();
+        }
+    }
+
+    // Đảo ngược nếu min > max
+    if (minPrice != null && maxPrice != null && minPrice > maxPrice) {
+        double temp = minPrice;
+        minPrice = maxPrice;
+        maxPrice = temp;
+    }
+
+    // === TRUY VẤN DATABASE DỰA TRÊN BỘ LỌC ===
+
+    // Giả định ID danh mục cho "Thiết bị lưu trữ" là 1
+    final int CATEGORY_ID_LUUTRU = 1;
+
+    List<Product> productList = new ArrayList<>();
+    List<Brands> brandOptions = new ArrayList<>(); // Danh sách brand cho bộ lọc
+
     try {
         ProductDao dao = new ProductDao();
-        if (cat == null || cat.equals("all") || cat.isEmpty()) {
-            productList = dao.getAllProducts();
-        } else {
-            productList = dao.getAllProducts();
+        // Lấy sản phẩm ĐÃ ĐƯỢC LỌC từ DAO
+        productList = dao.getProductsFiltered(CATEGORY_ID_LUUTRU, selectedBrandIds, minPrice, maxPrice);
+
+        // Lấy các brand có sẵn cho danh mục này để hiển thị trong bộ lọc
+        List<Integer> availableBrandIds = dao.getAvailableBrandIdsByCategoryId(CATEGORY_ID_LUUTRU);
+        
+        if (availableBrandIds != null && !availableBrandIds.isEmpty()) {
+            try {
+                BrandDao brandDao = new BrandDao();
+                brandOptions = brandDao.getBrandsByIds(availableBrandIds);
+                // Sắp xếp tên brand theo A-Z
+                if (brandOptions != null && !brandOptions.isEmpty()) {
+                    java.util.Collections.sort(brandOptions, new java.util.Comparator<Brands>() {
+                        @Override
+                        public int compare(Brands o1, Brands o2) {
+                            if (o1 == null || o1.getBrandName() == null) return -1;
+                            if (o2 == null || o2.getBrandName() == null) return 1;
+                            return o1.getBrandName().compareToIgnoreCase(o2.getBrandName());
+                        }
+                    });
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
         }
     } catch (Exception e) {
         e.printStackTrace();
     }
+
+    // Chuẩn bị DAO hình ảnh
     ProductImageDao imgDao = null;
     try {
         imgDao = new DAO.ProductImageDao();
     } catch (Exception ex) {
         ex.printStackTrace();
     }
-    Map<String, Integer> brandIdByKey = new HashMap<>();
-    Map<Integer, String> brandKeyById = new HashMap<>();
-    try {
-        BrandDao brandDao = new BrandDao();
-        List<Brands> brands = brandDao.getAllBrands();
-        for (Brands brand : brands) {
-            if (brand.getBrandName() != null) {
-                String normalizedKey = brand.getBrandName().toLowerCase().replaceAll("[^a-z0-9]", "");
-                brandIdByKey.put(normalizedKey, brand.getBrandId());
-                brandKeyById.put(brand.getBrandId(), normalizedKey);
-            }
-        }
-    } catch (Exception ex) {
-        ex.printStackTrace();
-    }
-    String selectedBrandKey = null;
-    if (selectedBrandId != null) {
-        selectedBrandKey = brandKeyById.get(selectedBrandId);
-    }
-    Integer synologyBrandId = brandIdByKey.get("synology");
-    String synologyBrandKey = null;
-    if (synologyBrandId != null) {
-        synologyBrandKey = brandKeyById.get(synologyBrandId);
-    }
-    if (synologyBrandKey == null) {
-        synologyBrandKey = "synology";
-    }
-    Integer wdBrandId = null;
-    String wdBrandKey = null;
-    if (brandIdByKey.containsKey("wdgreen")) {
-        wdBrandId = brandIdByKey.get("wdgreen");
-        wdBrandKey = "wdgreen";
-    } else if (brandIdByKey.containsKey("westerndigital")) {
-        wdBrandId = brandIdByKey.get("westerndigital");
-        wdBrandKey = "westerndigital";
-    } else if (brandIdByKey.containsKey("wd")) {
-        wdBrandId = brandIdByKey.get("wd");
-        wdBrandKey = "wd";
-    }
-    if (wdBrandKey == null) {
-        wdBrandKey = "wdgreen";
-    }
-    Integer kingstonBrandId = null;
-    String kingstonBrandKey = null;
-    if (brandIdByKey.containsKey("kingston")) {
-        kingstonBrandId = brandIdByKey.get("kingston");
-        kingstonBrandKey = "kingston";
-    } else if (brandIdByKey.containsKey("kingstone")) {
-        kingstonBrandId = brandIdByKey.get("kingstone");
-        kingstonBrandKey = "kingstone";
-    }
-    if (kingstonBrandKey == null) {
-        kingstonBrandKey = "kingston";
-    }
-    Integer toshibaBrandId = brandIdByKey.get("toshiba");
-    String toshibaBrandKeyValue = null;
-    if (toshibaBrandId != null) {
-        toshibaBrandKeyValue = brandKeyById.get(toshibaBrandId);
-    }
-    if (toshibaBrandKeyValue == null) {
-        toshibaBrandKeyValue = "toshiba";
-    }
-    boolean isSynologySelected = (synologyBrandKey != null && synologyBrandKey.equals(selectedBrandKey)) || (selectedBrandId != null && synologyBrandId != null && selectedBrandId.equals(synologyBrandId));
-    boolean isWdSelected = (wdBrandKey != null && wdBrandKey.equals(selectedBrandKey)) || (selectedBrandId != null && wdBrandId != null && selectedBrandId.equals(wdBrandId));
-    boolean isKingstonSelected = (kingstonBrandKey != null && kingstonBrandKey.equals(selectedBrandKey)) || (selectedBrandId != null && kingstonBrandId != null && selectedBrandId.equals(kingstonBrandId));
-    boolean isToshibaSelected = (toshibaBrandKeyValue != null && toshibaBrandKeyValue.equals(selectedBrandKey)) || (selectedBrandId != null && toshibaBrandId != null && selectedBrandId.equals(toshibaBrandId));
+
+    // Kiểm tra xem có bộ lọc nào đang được áp dụng không (để hiển thị nút "Xóa lọc")
+    boolean hasActiveFilters = !selectedBrandIds.isEmpty() || minPrice != null || maxPrice != null;
 %>
 <!DOCTYPE html>
 <html>
@@ -116,105 +128,83 @@
         <title>DataNet Store</title>
         <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
         <link rel="stylesheet" href="style.css">
-        <style>
-            .brand-filter-group {
-                display: flex;
-                flex-direction: column;
-                gap: 12px;
-            }
-
-            .brand-filter-trigger {
-                border: 1px solid transparent;
-                border-radius: 12px;
-                cursor: pointer;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 8px;
-                transition: border-color 0.2s ease, box-shadow 0.2s ease;
-            }
-
-            .brand-filter-trigger img {
-                max-width: 100%;
-                height: auto;
-                display: block;
-            }
-
-            .brand-filter-trigger:hover {
-                border-color: #888;
-                box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
-            }
-
-            .brand-filter-trigger.active {
-                border-color: #000;
-                box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.1);
-            }
-
-            .brand-filter-trigger[data-brand-id="all"] {
-                font-weight: 600;
-                font-size: 16px;
-                text-transform: uppercase;
-                background-color: #f5f5f5;
-            }
-        </style>
+        <%-- Không cần style cho bộ lọc cũ nữa --%>
     </head>
     <body>
         <%@ include file="header.jsp" %>
         <main class="main-content">
             <div class="content-flex">
-                 <div class="left-col">
-                    <div class="category-explorer" style="border-color:#000; width: 100%; padding: 16px;">
-                        <div class="brand-filter-group">
-                            <div class="brand-filter-trigger <%= (selectedBrandId == null ? "active" : "") %>" data-brand-id="all">
-                                Tất cả
+                
+                <%-- === PHẦN LEFT-COL ĐÃ SỬA === --%>
+                <div class="left-col">
+                    <form class="category-explorer" style="border-color:#000; width: 100%; margin-bottom: 24px;"
+                          method="get" action="thietbiluutru.jsp">
+                        
+                        <div class="category-header" style="font-size: 18px; width: 100%; background-color:#000000; color: #fff;">BỘ LỌC SẢN PHẨM</div>
+                        
+                        <%-- Phần lọc Thương hiệu --%>
+                        <div class="filter-section" style="padding: 16px 12px;">
+                            <h3 style="font-size: 16px; margin-bottom: 12px;">Thương hiệu</h3>
+                            <% if (!brandOptions.isEmpty()) {
+                                   for (Brands brand : brandOptions) {
+                                       // Kiểm tra xem brand này có đang được chọn không
+                                       boolean checked = selectedBrandIds.contains(brand.getBrandId());
+                            %>
+                            <div style="margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                                <input type="checkbox" name="brand" value="<%= brand.getBrandId()%>" id="brand-<%= brand.getBrandId()%>" <%= checked ? "checked" : ""%>>
+                                <label for="brand-<%= brand.getBrandId()%>" style="cursor: pointer;"><%= brand.getBrandName()%></label>
                             </div>
-                            <div class="brand-filter-trigger <%= (isSynologySelected ? "active" : "") %>"
-                                 data-brand-id="<%= synologyBrandId != null ? synologyBrandId : "" %>"
-                                 data-brand-key="<%= synologyBrandKey %>">
-                                <img src="image/synology.png"
-                                     alt="Synology"
-                                     style="width: 100%; height: auto;">
-                            </div>
-                            <div class="brand-filter-trigger <%= (isWdSelected ? "active" : "") %>"
-                                 data-brand-id="<%= wdBrandId != null ? wdBrandId : "" %>"
-                                 data-brand-key="<%= wdBrandKey != null ? wdBrandKey : "wdgreen" %>">
-                                <img src="image/wdgreen.png"
-                                     alt="WD Green"
-                                     style="width: 100%; height: auto;">
-                            </div>
-                            <div class="brand-filter-trigger <%= (isKingstonSelected ? "active" : "") %>"
-                                 data-brand-id="<%= kingstonBrandId != null ? kingstonBrandId : "" %>"
-                                 data-brand-key="<%= kingstonBrandKey != null ? kingstonBrandKey : "kingston" %>">
-                                <img src="image/kingstone.png"
-                                     alt="Kingston"
-                                     style="width: 100%; height: auto;">
-                            </div>
-                            <div class="brand-filter-trigger <%= (isToshibaSelected ? "active" : "") %>"
-                                 data-brand-id="<%= toshibaBrandId != null ? toshibaBrandId : "" %>"
-                                 data-brand-key="<%= toshibaBrandKeyValue %>">
-                                <img src="image/Toshiba.png"
-                                     alt="Toshiba"
-                                     style="width: 100%; height: auto;">
+                            <%     
+                                   }
+                               } else { %>
+                            <p style="font-size: 14px; color: #666;">Chưa có thương hiệu nào.</p>
+                            <% } %>
+                        </div>
+                        
+                        <%-- Phần lọc Giá --%>
+                        <div class="filter-section" style="padding: 0 12px 16px;">
+                            <h3 style="font-size: 16px; margin-bottom: 12px;">Khoảng giá (₫)</h3>
+                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                <input type="number" name="minPrice" placeholder="Từ" value="<%= minPriceParam != null ? minPriceParam : ""%>" min="0" style="padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
+                                <input type="number" name="maxPrice" placeholder="Đến" value="<%= maxPriceParam != null ? maxPriceParam : ""%>" min="0" style="padding: 8px; border: 1px solid #ccc; border-radius: 4px;">
                             </div>
                         </div>
+                        
+                        <%-- Nút Áp dụng và Xóa lọc --%>
+                        <div style="display: flex; gap: 8px; padding: 0 12px 16px;">
+                            <button type="submit" style="flex: 1; padding: 10px; background-color: #000; color: #fff; border: none; border-radius: 4px; cursor: pointer;">Áp dụng</button>
+                            <% if (hasActiveFilters) { %>
+                            <a href="thietbiluutru.jsp" style="flex: 1; text-align: center; padding: 10px; border: 1px solid #ccc; border-radius: 4px; text-decoration: none; color: #000;">Xóa lọc</a>
+                            <% } %>
+                        </div>
+                    </form>
+                    
+                    <%-- Bạn có thể giữ lại quảng cáo tĩnh nếu muốn --%>
+                    <div class="category-explorer" style="border-color:#000; width: 100%;">
+                         
                     </div>
                 </div>
+                 
+                <%-- === PHẦN RIGHT-COL ĐÃ SỬA === --%>
                 <div class="right-col">
                     <div class="category-explorer" style="width: 100%;">
-                <img src="image/banner3.png" 
-                     alt="Banner thiết bị lưu trữ QNAP, NAS Synology" 
-                     style="width: 49%; height: auto; margin-bottom: 20px;">
-                <img src="image/banner4.png" 
-                     alt="Banner thiết bị lưu trữ QNAP, NAS Synology" 
-                     style="width: 49%; height: auto; margin-bottom: 20px;">
-            </div>
-            <div class="category-header" style="font-size: 30px" >
-                Thiết bị lưu trữ
-            </div>
-            <div class="content-flex">
-                <% if (productList != null) {
-                        for (Product p : productList) {
-                            if (p.getCategoryId() == 1) {
+                        <img src="image/banner1.png" 
+                             alt="Banner thiết bị lưu trữ QNAP, NAS Synology" 
+                             style="width: 49%; height: auto; margin-bottom: 20px;">
+                        <img src="image/banner2.png" 
+                             alt="Banner thiết bị lưu trữ QNAP, NAS Synology" 
+                             style="width: 49%; height: auto; margin-bottom: 20px;">
+                    </div>
+                    <div class="category-header" style="font-size: 30px" >
+                        Thiết bị lưu trữ
+                    </div>
+                    <div class="content-flex">
+                        <%-- 
+                           Vòng lặp này giờ chỉ hiển thị các sản phẩm đã được lọc,
+                           vì vậy không cần 'if (p.getCategoryId() == 1)' nữa.
+                        --%>
+                        <% if (productList != null && !productList.isEmpty()) {
+                             for (Product p : productList) {
                                 ProductImage img = null;
                                 if (imgDao != null) {
                                     try {
@@ -223,115 +213,61 @@
                                         ex.printStackTrace();
                                     }
                                 }
-                                String productBrandKey = brandKeyById.get(p.getBrandId());
-                                if (productBrandKey == null) {
-                                    productBrandKey = String.valueOf(p.getBrandId());
-                                }
-                %>
-                <div class="cartegory-right-content-item" data-brand-id="<%= p.getBrandId() %>" data-brand-key="<%= productBrandKey %>">
-                    <a href="products.jsp?id=<%=p.getProductId()%>">
-                        <% if (img != null && img.getImageUrl() != null && !img.getImageUrl().isEmpty()) {%>
-                        <img src="<%= img.getImageUrl()%>" alt="" 
-                             onerror="this.onerror=null;this.src='image/no-image.png';">
-                        <% } else { %>
-                        <img src="image/no-image.png" alt="">
-                        <% }%>
-                        <h1><%=p.getProductName()%></h1>
-                    </a>
+                        %>
+                        <%-- Không cần data-brand-id hay data-brand-key nữa --%>
+                        <div class="cartegory-right-content-item"> 
+                            <a href="products.jsp?id=<%=p.getProductId()%>">
+                                <% if (img != null && img.getImageUrl() != null && !img.getImageUrl().isEmpty()) {%>
+                                <img src="<%= img.getImageUrl()%>" alt="" 
+                                     onerror="this.onerror=null;this.src='image/no-image.png';">
+                                <% } else { %>
+                                <img src="image/no-image.png" alt="">
+                                <% }%>
+                                <h1><%=p.getProductName()%></h1>
+                            </a>
 
-                    <div class="products-price">
-                        <% if (p.getDiscountPrice() != null
-                                    && p.getDiscountPrice().compareTo(java.math.BigDecimal.ZERO) > 0
-                                    && p.getDiscountPrice().compareTo(p.getPrice()) < 0) {%>
-                        <span class="sale-price" style="font-size:15px;"><%=p.getDiscountPrice()%>₫</span>
-                        <span class="old-price" style="font-size:15px;"><%=p.getPrice()%>₫</span>
-                        <% } else {%>
-                        <%= new java.text.DecimalFormat("#,###").format(p.getPrice())%> đ
+                            <%-- Cải thiện logic hiển thị giá (giống thietbimang.jsp) --%>
+                            <div class="products-price">
+                                <%
+                                    java.math.BigDecimal price = p.getPrice();
+                                    java.math.BigDecimal discount = p.getDiscountPrice();
+                                    if (discount != null
+                                            && price != null
+                                            && discount.compareTo(java.math.BigDecimal.ZERO) > 0
+                                            && discount.compareTo(price) < 0) {
+                                %>
+                                <span class="sale-price" style="font-size:15px;"><%= priceFormat.format(discount)%>₫</span>
+                                <span class="old-price" style="font-size:15px;"><%= priceFormat.format(price)%>₫</span>
+                                <% } else if (price != null) { %>
+                                <%= priceFormat.format(price)%> đ
+                                <% } else { %>
+                                Liên hệ
+                                <% } %>
+                            </div>
+                        </div>
+                        <%       }
+                        } else { %>
+                        <p>Không có sản phẩm nào!</p>
                         <% } %>
                     </div>
                 </div>
-                <%       }
-                    }
-                } else { %>
-                <p>Không có sản phẩm nào!</p>
-                <% } %>
-                </div>
-                </div>
             </div>
-                </div>
         </main>
         <%@ include file="footer.jsp" %>
+        
+        <%-- === PHẦN SCRIPT ĐÃ SỬA === --%>
         <script>
             document.addEventListener('DOMContentLoaded', function () {
+                // Giữ lại script cho menu (nếu có)
                 const items = document.querySelectorAll('.category-item.has-children');
                 items.forEach(function (item) {
                     item.addEventListener('click', function () {
                         item.classList.toggle('active');
                     });
                 });
-
-                const brandFilterTriggers = document.querySelectorAll('.brand-filter-trigger');
-                const productItems = document.querySelectorAll('.cartegory-right-content-item');
-                const initialBrandId = '<%= selectedBrandId != null ? selectedBrandId : "" %>';
-                const initialBrandKey = '<%= selectedBrandKey != null ? selectedBrandKey : "" %>';
-
-                function setActiveTrigger(targetBrandId, targetBrandKey) {
-                    brandFilterTriggers.forEach(function (trigger) {
-                        const triggerBrandId = trigger.getAttribute('data-brand-id');
-                        const triggerBrandKey = trigger.getAttribute('data-brand-key');
-                        const isAllTrigger = triggerBrandId === 'all';
-                        let isActive = false;
-
-                        if (!targetBrandId && !targetBrandKey) {
-                            isActive = isAllTrigger;
-                        } else if (targetBrandId && triggerBrandId === targetBrandId) {
-                            isActive = true;
-                        } else if (!targetBrandId && targetBrandKey && triggerBrandKey === targetBrandKey) {
-                            isActive = true;
-                        } else if (targetBrandId && targetBrandKey && (triggerBrandId === targetBrandId || triggerBrandKey === targetBrandKey)) {
-                            isActive = true;
-                        }
-
-                        trigger.classList.toggle('active', isActive);
-                    });
-                }
-
-                function applyBrandFilter(brandId, brandKey) {
-                    const normalizedBrandId = brandId && brandId !== 'null' && brandId !== '' && brandId !== 'all' ? brandId : null;
-                    const normalizedBrandKey = brandKey && brandKey !== 'null' && brandKey !== '' ? brandKey : null;
-
-                    productItems.forEach(function (item) {
-                        const itemBrandId = item.getAttribute('data-brand-id');
-                        const itemBrandKey = item.getAttribute('data-brand-key');
-                        const matchesById = normalizedBrandId ? itemBrandId === normalizedBrandId : false;
-                        const matchesByKey = normalizedBrandKey ? itemBrandKey === normalizedBrandKey : false;
-
-                        if (!normalizedBrandId && !normalizedBrandKey) {
-                            item.style.display = '';
-                        } else if (matchesById || (!normalizedBrandId && matchesByKey)) {
-                            item.style.display = '';
-                        } else {
-                            item.style.display = 'none';
-                        }
-                    });
-
-                    setActiveTrigger(normalizedBrandId, normalizedBrandKey);
-                }
-
-                brandFilterTriggers.forEach(function (trigger) {
-                    trigger.addEventListener('click', function () {
-                        const brandId = trigger.getAttribute('data-brand-id');
-                        const brandKey = trigger.getAttribute('data-brand-key');
-
-                        if (brandId === 'all') {
-                            applyBrandFilter(null, null);
-                        } else {
-                            applyBrandFilter(brandId, brandKey);
-                        }
-                    });
-                });
-
-                applyBrandFilter(initialBrandId, initialBrandKey);
+                
+                // Xóa toàn bộ script lọc client-side (applyBrandFilter,...)
+                // vì việc lọc đã được thực hiện ở server.
             });
         </script>
     </body>

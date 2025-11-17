@@ -24,6 +24,16 @@ public class Product {
     private Timestamp updatedAt;
     private boolean active;
 
+    private int totalQuantitySold;
+
+    public int getTotalQuantitySold() {
+        return totalQuantitySold;
+    }
+
+    public void setTotalQuantitySold(int totalQuantitySold) {
+        this.totalQuantitySold = totalQuantitySold;
+    }
+
     public Product(int productId, String productName, String description, BigDecimal price, BigDecimal discountPrice, int stockQuantity, String sku, String ingredients, String imageUrl, String imageGallery, int categoryId, int brandId, String status, float ratingAverage, int reviewCount, Timestamp createdAt, Timestamp updatedAt, boolean active) {
         this.productId = productId;
         this.productName = productName;
@@ -48,7 +58,7 @@ public class Product {
     public Product() {
     }
 
-    public Product(int productId, String productName, BigDecimal price, String description,int brandId, String imageUrl) {
+    public Product(int productId, String productName, BigDecimal price, String description, int brandId, String imageUrl) {
         this.productId = productId;
         this.productName = productName;
         this.description = description;
@@ -57,10 +67,7 @@ public class Product {
         this.brandId = brandId;
     }
 
-   
-
     // Getters and Setters
-
     public int getProductId() {
         return productId;
     }
@@ -200,6 +207,7 @@ public class Product {
     public boolean isActive() {
         return status != null && status.equalsIgnoreCase("active");
     }
+
     public void setActive(boolean active) {
         this.active = active;
     }

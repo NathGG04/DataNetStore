@@ -116,7 +116,7 @@
             <div class="content-flex">
                 <div class="left-col">
                     <form class="category-explorer" style="border-color:#000; width: 100%; margin-bottom: 24px;" method="get" action="thietbimang.jsp">
-                        <div class="category-header" style="font-size: 18px; width: 100%; background-color:#000000; color: #fff;">BỘ LỌC SẢN PHẨM</div>
+                        <div class="category-header" style="font-size: 18px; width: 100%;  color: #ff0033;">BỘ LỌC SẢN PHẨM</div>
                         <div class="filter-section" style="padding: 16px 12px;">
                             <h3 style="font-size: 16px; margin-bottom: 12px;">Thương hiệu</h3>
                             <% if (!brandOptions.isEmpty()) {
@@ -147,12 +147,7 @@
                         </div>
                     </form>
                     <div class="category-explorer" style="border-color:#000; width: 100%;">
-                        <img src="image/tplink.png"
-                             alt="Thương hiệu TP-Link"
-                             style="width: 25%; height: auto; margin-bottom: 20px;">
-                        <img src="image/draytek.jpg"
-                             alt="Thương hiệu DrayTek"
-                             style="width: 25%; height: auto; margin-bottom: 20px;">
+                        
                     </div>
                 </div>
                 <div class="right-col">
